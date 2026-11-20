@@ -1,6 +1,8 @@
 import type { MissionLog } from './client'
 import type { Mission } from './types'
 
+export const BREATHING_SECONDS = 90
+
 export function weekStart(day: string): string {
   const date = new Date(day + 'T00:00:00Z')
   date.setUTCDate(date.getUTCDate() - (date.getUTCDay() + 6) % 7)

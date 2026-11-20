@@ -154,12 +154,13 @@ export const copy = {
   home: {
     checkTitle: '지금 마음은 어떤가요?', checkGuide: '오늘 마음 체크가 아직이에요. 잠깐 나를 돌아볼까요?', checkAction: '오늘 마음 체크 시작',
     purpose: '마음을 기록하고, 다음 상담에서 함께 돌아봐요.',
+    nextSession: (date: string, days: number) => `다음 상담 ${date} · ${days < 0 ? '상담일 지남' : days === 0 ? '오늘' : `D-${days}`}`,
   },
   breathing: {
-    title: '3분, 천천히 호흡하기', guide: '편한 자세로 자연스럽게 숨 쉬어 보세요. 안내가 불편하면 자신의 속도로 해도 괜찮아요.',
+    title: '1분 30초, 천천히 호흡하기', guide: '편한 자세로 자연스럽게 숨 쉬어 보세요. 안내가 불편하면 자신의 속도로 해도 괜찮아요.',
     inhale: '천천히 들이쉬어요', exhale: '편안하게 내쉬어요', ready: '준비되면 시작해요',
     start: '호흡 시작', pause: '잠깐 멈추기', resume: '이어서 하기', paused: '잠깐 쉬는 중이에요',
-    done: '3분 호흡을 마쳤어요', background: '다른 화면으로 이동하면 잠시 멈춰요. 완료 버튼으로 기록을 저장해 주세요.',
+    done: '호흡을 마쳤어요', background: '다른 화면으로 이동하면 잠시 멈춰요. 완료 버튼으로 기록을 저장해 주세요.',
     progress: (seconds: number) => `${Math.floor(seconds / 60)}분 ${seconds % 60}초 남았어요`,
   },
   voice: {
@@ -292,8 +293,8 @@ export const demoMissions: Mission[] = [
   {
     "id": "breath",
     "kind": "basic",
-    "title": "3분 호흡",
-    "description": "천천히 들이쉬고 내쉬기를 3분 해요",
+    "title": "1분 30초 호흡",
+    "description": "천천히 들이쉬고 내쉬기를 1분 30초 해요",
     "xp": 10,
     "coins": 5,
     "item_id": null,

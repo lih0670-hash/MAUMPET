@@ -2,7 +2,8 @@
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js'
 import { copy, demoItems, demoMissions } from '../copy'
 import { hasCrisisSignal } from './safety'
-import { missionCompleted } from './mission-period'
+import { BREATHING_SECONDS, missionCompleted } from './mission-period'
+import { todayKST } from './calendar'
 import { normalizeInviteName, normalizeInvitePhone, validInviteIdentity } from './invite-identity'
 import { validPlacement } from './room-placement'
 import { stageFor } from './pet-growth'
@@ -25,7 +26,6 @@ interface State {
 }
 const ok = <T>(data: T): Result<T> => ({data, error: null})
 const failure = (error: unknown) => ({message: error instanceof Error ? error.message : copy.demo.invalidInput})
-export const localDay = (now = new Date()) => now.toLocaleDateString('en-CA', {timeZone:'Asia/Seoul'})
 const shiftDay = (day: string, offset: number) => new Date(Date.parse(day+'T00:00:00Z') + offset*86400000).toISOString().slice(0,10)
 const id = () => `demo-${Date.now()}-${Math.random().toString(36).slice(2)}`
 const profile = (role: Role): Profile => ({id: role === 'client' ? CLIENT : COUNSELOR, org_id:null, role, nickname:role === 'client' ? copy.demo.nickname : copy.demo.counselorName})
@@ -124,7 +124,7 @@ class LocalQuery<T extends object> implements Query<T> {
 export interface DemoClient extends AppClient { reset(sample:boolean):void; switchRole(role:Role):void; currentRole():Role }
 export function createDemoClient(storage: Storage, clock:()=>Date=()=>new Date()): DemoClient {
   const listeners=new Set<(event:AuthChangeEvent,session:Session|null)=>void>()
-  const today=()=>localDay(clock())
+  const today=()=>todayKST(clock())
   function read():State {
     const raw=storage.getItem(DEMO_STORAGE_KEY)
     if(!raw)return seed(false,today())
@@ -239,7 +239,7 @@ export function createDemoClient(storage: Storage, clock:()=>Date=()=>new Date()
             const note = input.trim()
             const elapsed = args.p_elapsed_seconds ?? null
             if (input.length > 500 || (elapsed !== null && (typeof elapsed !== 'number' || !Number.isInteger(elapsed) || elapsed < 0 || elapsed > 86400))) throw new Error(copy.demo.invalidInput)
-            if (args.p_mission_id === 'breath' && (typeof elapsed !== 'number' || elapsed < 180)) throw new Error(copy.demo.invalidInput)
+            if (args.p_mission_id === 'breath' && (typeof elapsed !== 'number' || elapsed < BREATHING_SECONDS)) throw new Error(copy.demo.invalidInput)
             const reward = mission(state, today(), String(args.p_mission_id))
             if (reward.gained_coins) {
               const log = state.logs[state.logs.length - 1]

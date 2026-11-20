@@ -9,9 +9,3 @@ export const ROOM_SLOTS: Record<string, { left: number; top: number; size: numbe
   table: { left: 46, top: 58, size: 14 },
   window: { left: 44, top: 10, size: 16 },
 }
-
-export function daysUntil(dateStr: string | null): number | null {
-  if (!dateStr) return null
-  const today = new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' }))
-  return Math.round((new Date(dateStr).getTime() - today.getTime()) / 86_400_000)
-}

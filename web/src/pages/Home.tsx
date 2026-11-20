@@ -4,7 +4,7 @@ import PetHabitat from '../components/PetHabitat'
 import ReminderSettings from '../components/ReminderSettings'
 import { supabase } from '../lib/supabase'
 import { todayKST, useClientData } from '../lib/data'
-import { daysUntil } from '../lib/room'
+import { daysUntil } from '../lib/calendar'
 import { copy } from '../copy'
 import type { Item } from '../lib/types'
 import { growthProgress } from '../lib/pet-growth'
@@ -47,8 +47,8 @@ export default function Home() {
     <div className="space-y-6">
       <header className="flex items-center justify-between">
         <h1 className="text-lg font-bold">{copy.appName}</h1>
-        {dday !== null && (
-          <span className="rounded-full bg-white px-3 py-1 text-sm">다음 상담 {dday >= 0 ? `D-${dday}` : '지남'}</span>
+        {season?.next_session_date && dday !== null && (
+          <span className="rounded-full bg-white px-3 py-1 text-sm">{copy.home.nextSession(season.next_session_date, dday)}</span>
         )}
       </header>
       {checkedToday === false && <section className="rounded-2xl border border-leaf/30 bg-leaf/10 p-4">

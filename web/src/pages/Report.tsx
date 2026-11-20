@@ -4,7 +4,7 @@ import CrisisCard from '../components/CrisisCard'
 import ReportView, { REPORT_FIELDS } from '../components/ReportView'
 import { AI_API_URL, isLocalDemo, supabase } from '../lib/supabase'
 import { useClientData } from '../lib/data'
-import { daysUntil } from '../lib/room'
+import { daysUntil } from '../lib/calendar'
 import type { Report as ReportT } from '../lib/types'
 
 // 상담 전 리포트: 만들기(AI 서비스) → 확인·숨기기·메모 → 공유

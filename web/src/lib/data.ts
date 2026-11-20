@@ -29,6 +29,4 @@ export function useClientData() {
   return { pet, season, loading, reload, userId: session?.user.id ?? null }
 }
 
-export function todayKST(): string {
-  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' }) // YYYY-MM-DD
-}
+export { todayKST } from './calendar'
