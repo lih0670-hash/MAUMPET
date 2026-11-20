@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+<!-- 임시 그림: 디자인 담당이 같은 파일명으로 교체 -->
+<ellipse cx="100" cy="62" rx="10" ry="18" fill="#7aa874"/>
+<circle cx="100" cy="120" r="40" fill="#f6f1e4" stroke="#4f7d4a" stroke-width="3"/>
+<circle cx="86.0" cy="115" r="4" fill="#2f3a2e"/><circle cx="114.0" cy="115" r="4" fill="#2f3a2e"/>
+<path d="M92 128 q8 7 16 0" stroke="#2f3a2e" stroke-width="3" fill="none" stroke-linecap="round"/>
+<circle cx="76.0" cy="126" r="5" fill="#f2a7a7" opacity=".7"/><circle cx="124.0" cy="126" r="5" fill="#f2a7a7" opacity=".7"/>
+</svg>

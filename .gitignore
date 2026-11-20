@@ -1,0 +1,31 @@
+# 키·환경변수 (절대 커밋 금지)
+.env
+.env.local
+.env.*.local
+
+# web
+node_modules/
+web/dist/
+web/dev-dist/
+web/dist-android/
+web/android/.gradle/
+web/android/build/
+web/android/app/build/
+web/android/local.properties
+web/android/.idea/
+android-output/
+
+# ai
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# supabase CLI
+supabase/.temp/
+supabase/.branches/
+
+# OS / 에디터
+.DS_Store
+.vscode/*
+!.vscode/extensions.json

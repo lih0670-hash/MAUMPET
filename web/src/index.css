@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+/* 색은 여기서만 정한다. 디자인이 확정되면 이 값만 바꾼다. */
+@theme static {
+  --color-paper: #fbf8f1;
+  --color-leaf: #7aa874;
+  --color-leaf-dark: #4f7d4a;
+  --color-ink: #2f3a2e;
+  --color-muted: #7b8578;
+  --color-line: #e6e1d3;
+  --color-warn: #c8553d;
+  --color-pet-cream: #fff4db;
+  --color-pet-blush: #eeaaa6;
+  --color-room-wall: #f6edda;
+  --color-room-wall-side: #e5ecd9;
+  --color-room-wood: #c9a67b;
+  --color-room-wood-light: #e6cda5;
+  --color-room-sky: #badce0;
+  --color-room-gold: #edbd65;
+  --color-room-mint: #adc6a5;
+  --color-room-white: #fffdf7;
+  --color-room-ground: #e4ecdc;
+}
+
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@keyframes pet-bounce { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-8px) } }
+@keyframes pet-sway { 0%, 100% { transform: rotate(-3deg) } 50% { transform: rotate(3deg) } }
+.pet-happy { animation: pet-bounce 0.6s ease-in-out 3; }
+.pet-idle { animation: pet-sway 3s ease-in-out infinite; transform-origin: bottom center; }
+
+.habitat {
+  background: radial-gradient(ellipse at 50% 40%, var(--color-room-white), var(--color-room-ground));
+  isolation: isolate;
+}
+.habitat-stage { width: 100%; aspect-ratio: 1.12; max-height: 460px; }
+.habitat-stage[data-variant="room"] { aspect-ratio: 1.2; max-height: 46svh; }
+@media (min-width: 640px) {
+  .habitat-stage[data-variant="room"] { aspect-ratio: 1.65; max-height: 400px; }
+}
+@media (min-width: 1024px) {
+  .habitat-stage[data-variant="room"] { aspect-ratio: 1.2; max-height: 52svh; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .habitat-stage, .habitat-stage[data-variant="room"] { max-height: 60svh; }
+}
+.habitat-stage canvas { display: block; width: 100%; height: 100%; }
+.habitat-touch { touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+.habitat-touch:focus-visible { outline: 3px solid var(--color-leaf-dark); outline-offset: -5px; border-radius: 1.5rem; }
+.habitat-message { animation: habitat-hello 220ms ease-out both; }
+@keyframes habitat-hello { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .pet-idle, .pet-happy, .habitat-message { animation: none; }
+}

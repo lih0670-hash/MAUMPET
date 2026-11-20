@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+<!-- 임시 그림: 디자인 담당이 같은 파일명으로 교체 -->
+<ellipse cx="80" cy="56" rx="14" ry="26" fill="#7aa874" transform="rotate(-35 80 56)"/><ellipse cx="120" cy="56" rx="14" ry="26" fill="#7aa874" transform="rotate(35 120 56)"/><circle cx="100" cy="40" r="11" fill="#f2a7a7"/>
+<circle cx="100" cy="108" r="52" fill="#f6f1e4" stroke="#4f7d4a" stroke-width="3"/>
+<circle cx="81.8" cy="103" r="4" fill="#2f3a2e"/><circle cx="118.2" cy="103" r="4" fill="#2f3a2e"/>
+<path d="M92 116 q8 7 16 0" stroke="#2f3a2e" stroke-width="3" fill="none" stroke-linecap="round"/>
+<circle cx="68.8" cy="114" r="5" fill="#f2a7a7" opacity=".7"/><circle cx="131.2" cy="114" r="5" fill="#f2a7a7" opacity=".7"/>
+<circle cx="69" cy="43" r="5" fill="#f2a7a7"/><circle cx="69" cy="43" r="9" fill="#d7c998"/><circle cx="69" cy="43" r="4" fill="#f2a7a7"/><ellipse cx="131" cy="51" rx="8" ry="15" fill="#b7c8ae" transform="rotate(45 131 51)"/><circle cx="132" cy="36" r="9" fill="#f2a7a7"/><circle cx="132" cy="36" r="4" fill="#d7c998"/></svg>

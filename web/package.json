@@ -1,0 +1,41 @@
+{
+  "name": "maumpet-web",
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "typecheck": "tsc --noEmit",
+    "dev:demo": "vite --mode demo --host 127.0.0.1 --port 5173 --strictPort",
+    "build:demo": "tsc --noEmit && vite build --mode demo",
+    "test:demo": "node scripts/test-demo.cjs",
+    "android:prepare": "node scripts/prepare-android.mjs",
+    "android:open": "cap open android",
+    "android:apk": "node scripts/build-android.mjs",
+    "android:apk:connected": "node scripts/build-android.mjs --connected"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.2",
+    "@capacitor/core": "^8.6.2",
+    "@capacitor/local-notifications": "8.3.1",
+    "@supabase/supabase-js": "^2.119.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.5",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.2",
+    "@tailwindcss/vite": "^4.3.4",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
+    "@vitejs/plugin-react": "^6.2.1",
+    "tailwindcss": "^4.3.4",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.5",
+    "vite-plugin-pwa": "^2.0.0"
+  },
+  "private": true,
+  "type": "module"
+}
