@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import ReportView from '../components/ReportView'
+import LogoutButton from '../components/LogoutButton'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import type { Tables } from '../lib/client'
@@ -138,7 +139,7 @@ export default function Counselor() {
     <div className="mx-auto max-w-2xl space-y-6 px-5 py-8">
       <header className="flex items-center justify-between">
         <h1 className="text-xl font-bold">상담사 화면</h1>
-        <button onClick={() => supabase.auth.signOut()} className="text-sm text-muted underline">로그아웃</button>
+        <LogoutButton />
       </header>
 
       <section className="space-y-3 rounded-2xl bg-white p-4">

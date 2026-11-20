@@ -4,6 +4,7 @@ import { copy } from '../copy'
 import { authInputMessages, getAuthErrorMessage } from '../lib/auth-errors'
 import { useSession } from '../lib/session'
 import { supabase } from '../lib/supabase'
+import LogoutButton from '../components/LogoutButton'
 
 export default function SetPassword() {
   const { session } = useSession()
@@ -41,6 +42,8 @@ export default function SetPassword() {
       <button disabled={busy || password.length < 8 || !confirmation} className="w-full rounded-xl bg-leaf py-3 font-semibold text-white disabled:opacity-40">{busy ? copy.auth.busy : copy.auth.passwordSave}</button>
     </form>}
     {error && <p role="alert" className="text-sm text-warn">{error}</p>}
-    <button onClick={() => navigate('/')} className="text-sm text-leaf-dark underline">{copy.auth.backToLogin}</button>
+    {session
+      ? <LogoutButton />
+      : <button onClick={() => navigate('/')} className="text-sm text-leaf-dark underline">{copy.auth.backToLogin}</button>}
   </div>
 }

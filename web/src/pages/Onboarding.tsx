@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { copy } from '../copy'
 import { authInputMessages, getAuthErrorMessage } from '../lib/auth-errors'
+import LogoutButton from '../components/LogoutButton'
 
 // 가입 직후 1회: 닉네임, 펫 이름, 동의. 상담사 연결은 onboard에서 예약된 초대코드로 처리한다.
 export default function Onboarding() {
@@ -32,7 +33,10 @@ export default function Onboarding() {
 
   return (
     <form onSubmit={submit} className="mx-auto max-w-md space-y-4 px-6 py-10">
-      <h1 className="text-xl font-bold">반가워요!</h1>
+      <header className="flex items-start justify-between gap-3">
+        <h1 className="pt-2 text-xl font-bold">반가워요!</h1>
+        <LogoutButton />
+      </header>
       <label className="block">
         <span className="text-sm text-muted">닉네임 (실명 대신)</span>
         <input required maxLength={20} value={nickname} {...authInputMessages(copy.auth.nicknameRequired)} onChange={(e) => setNickname(e.target.value)}
