@@ -18,6 +18,7 @@ export interface Tables {
   invites: Pick<Invite, 'code' | 'counselor_id' | 'created_at' | 'invitee_name' | 'reserved_user_id' | 'redeemed_at' | 'counselor_hidden_at'>
 }
 export interface Result<T> { data: T; error: { message: string } | null }
+export interface AuthFailure { message: string; code?: string; status?: number; name?: string }
 export interface Query<T> extends PromiseLike<Result<T[]>> {
   select(columns: string): Query<T>
   eq(column: string, value: unknown): Query<T>
@@ -35,10 +36,10 @@ export interface AppClient {
     getSession(): Promise<{ data: { session: Session | null } }>
     getUser(): Promise<{ data: { user: User | null } }>
     onAuthStateChange(callback: (event: AuthChangeEvent, session: Session | null) => void): { data: { subscription: { unsubscribe(): void } } }
-    signInWithPassword(credentials: {email: string; password: string}): Promise<{error: {message:string} | null}>
-    signUp(credentials: {email: string; password: string; options?: {data: {invite_code: string; invite_name: string; invite_phone: string}}}): Promise<{error: {message:string} | null}>
-    signOut(): Promise<{error: {message:string} | null}>
-    updateUser(attributes: {password: string}): Promise<{error: {message:string} | null}>
-    resetPasswordForEmail(email: string, options?: {redirectTo?: string}): Promise<{error: {message:string} | null}>
+    signInWithPassword(credentials: {email: string; password: string}): Promise<{error: AuthFailure | null}>
+    signUp(credentials: {email: string; password: string; options?: {data: {invite_code: string; invite_name: string; invite_phone: string}}}): Promise<{error: AuthFailure | null}>
+    signOut(): Promise<{error: AuthFailure | null}>
+    updateUser(attributes: {password: string}): Promise<{error: AuthFailure | null}>
+    resetPasswordForEmail(email: string, options?: {redirectTo?: string}): Promise<{error: AuthFailure | null}>
   }
 }

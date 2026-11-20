@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Capacitor } from '@capacitor/core'
 import { isLocalDemo, supabase } from '../lib/supabase'
 import { copy } from '../copy'
+import { authInputMessages, getAuthErrorMessage } from '../lib/auth-errors'
 import { normalizeInviteName, normalizeInvitePhone, validInviteIdentity } from '../lib/invite-identity'
 
 // 신규 가입: 초대코드 확인 → 이메일/비밀번호. 서버에서도 초대코드를 검증한다.
@@ -41,21 +42,22 @@ export default function Login() {
     e.preventDefault()
     if (busy) return
     if (mode === 'signup' && !verifiedInvite) return setError(copy.auth.inviteRequired)
+    const fallback = mode === 'signin' ? copy.auth.signinFailed : copy.auth.signupFailed
     setBusy(true)
     setError(null)
     try {
-    const { error } =
-      mode === 'signin'
-        ? await supabase.auth.signInWithPassword({ email, password })
-        : await supabase.auth.signUp({ email, password, options: { data: {
-          invite_code: verifiedInvite!, invite_name: normalizeInviteName(inviteName), invite_phone: normalizeInvitePhone(invitePhone),
-        } } })
-    if (error) setError(error.message)
-    else if (mode === 'signup') {
-      const { data } = await supabase.auth.getSession()
-      if (data.session) navigate('/', { replace: true })
-      else { setMessage(copy.auth.signupSuccess); setMode('signin'); setVerifiedInvite(null); setPassword('') }
-    } else navigate('/', { replace: true })
+      const { error } =
+        mode === 'signin'
+          ? await supabase.auth.signInWithPassword({ email, password })
+          : await supabase.auth.signUp({ email, password, options: { data: {
+            invite_code: verifiedInvite!, invite_name: normalizeInviteName(inviteName), invite_phone: normalizeInvitePhone(invitePhone),
+          } } })
+      if (error) setError(getAuthErrorMessage(error, fallback))
+      else if (mode === 'signup') {
+        const { data } = await supabase.auth.getSession()
+        if (data.session) navigate('/', { replace: true })
+        else { setMessage(copy.auth.signupSuccess); setMode('signin'); setVerifiedInvite(null); setPassword('') }
+      } else navigate('/', { replace: true })
     } catch { setError(copy.auth.failure) }
     finally { setBusy(false) }
   }
@@ -81,6 +83,7 @@ export default function Login() {
           <form onSubmit={checkInvite} className="mt-5 space-y-3">
             <label className="block text-sm">{copy.auth.inviteLabel}
               <input required minLength={6} maxLength={6} pattern="[A-Za-z0-9]{6}" autoCapitalize="characters" autoComplete="off" spellCheck={false}
+                {...authInputMessages(copy.auth.inviteCodeFormat)}
                 value={invite} onChange={e => { setInvite(e.target.value.toUpperCase().trim()); setError(null) }} placeholder={copy.auth.invitePlaceholder}
                 className="mt-1 w-full rounded-xl border border-line bg-white px-4 py-3 tracking-widest" />
             </label>
@@ -112,6 +115,7 @@ export default function Login() {
           {copy.auth.email}
         <input
           type="email" required autoComplete="email" placeholder="hello@example.com" value={email}
+          {...authInputMessages(copy.auth.emailRequired, copy.auth.invalidEmail)}
           onChange={(e) => setEmail(e.target.value)}
           className="mt-1 w-full rounded-xl border border-line bg-white px-4 py-3"
         />
@@ -120,6 +124,7 @@ export default function Login() {
           {copy.auth.password}
         <input
           type="password" required minLength={6} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password}
+          {...authInputMessages(copy.auth.passwordRequired, copy.auth.passwordTooShort)}
           onChange={(e) => setPassword(e.target.value)}
           className="mt-1 w-full rounded-xl border border-line bg-white px-4 py-3"
         />
@@ -136,7 +141,7 @@ export default function Login() {
         setBusy(true); setError(null); setMessage(null)
         try {
           const result = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/set-password` })
-          if (result.error) setError(result.error.message)
+          if (result.error) setError(getAuthErrorMessage(result.error, copy.auth.resetFailed))
           else setMessage(copy.auth.resetSent)
         } catch { setError(copy.auth.failure) }
         finally { setBusy(false) }
