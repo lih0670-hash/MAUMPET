@@ -75,7 +75,7 @@ export default function Report() {
 
       {!report && (
         <div className="rounded-2xl bg-white p-5 text-sm">
-          <p>{!draftAvailable ? copy.reportOnWeb : isLocalDemo ? copy.demo.reportGuide : '상담 이틀 전부터 이번 시즌 기록을 정리할 수 있어요.'}</p>
+          <p>{!draftAvailable ? copy.reportDraftUnavailable : isLocalDemo ? copy.demo.reportGuide : '상담 이틀 전부터 이번 시즌 기록을 정리할 수 있어요.'}</p>
           {draftAvailable && (
             <button disabled={!canDraft || busy} onClick={draft}
               className="mt-4 w-full rounded-xl bg-leaf py-3 font-semibold text-white disabled:opacity-40">
