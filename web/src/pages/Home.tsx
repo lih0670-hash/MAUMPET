@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import PetHabitat from '../components/PetHabitat'
 import ReminderSettings from '../components/ReminderSettings'
+import SessionDateEditor from '../components/SessionDateEditor'
 import { supabase } from '../lib/supabase'
 import { todayKST, useClientData } from '../lib/data'
 import { daysUntil } from '../lib/calendar'
@@ -13,7 +14,6 @@ import { growthProgress } from '../lib/pet-growth'
 export default function Home() {
   const { pet, season, reload, userId } = useClientData()
   const [checkedToday, setCheckedToday] = useState<boolean | null>(null)
-  const [nextDate, setNextDate] = useState('')
   const [accessories, setAccessories] = useState<Item[]>([])
 
   useEffect(() => {
@@ -30,13 +30,6 @@ export default function Home() {
     window.addEventListener('focus', update)
     return ()=>{cancelled=true; clearInterval(timer); window.removeEventListener('focus', update)}
   }, [userId])
-
-  async function startSeason() {
-    if (!userId || !nextDate) return
-    const { error } = await supabase.rpc('start_season', { p_client: userId, p_next_session: nextDate })
-    if (error) alert(error.message)
-    await reload()
-  }
 
   if (!pet) return <p className="text-muted">불러오는 중…</p>
 
@@ -91,15 +84,9 @@ export default function Home() {
         <span>{copy.habitat.homeRoom}</span><span aria-hidden="true" className="text-leaf-dark">↗</span>
       </Link>
 
-      {!season && (
+      {userId && (
         <section className="rounded-2xl border border-line bg-white p-4">
-          <p className="font-semibold">다음 상담일을 알려주세요</p>
-          <p className="text-sm text-muted">다음 상담까지가 펫의 한 시즌이 돼요.</p>
-          <div className="mt-3 flex gap-2">
-            <input type="date" value={nextDate} onChange={(e) => setNextDate(e.target.value)}
-              className="min-w-0 flex-1 rounded-xl border border-line px-3 py-2" />
-            <button onClick={startSeason} className="rounded-xl bg-leaf px-4 font-semibold text-white">시작</button>
-          </div>
+          <SessionDateEditor key={season?.id ?? userId} clientId={userId} season={season} onSaved={reload} />
         </section>
       )}
 

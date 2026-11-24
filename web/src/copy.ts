@@ -3,12 +3,9 @@ import type { Item, Mission } from './lib/types'
 const emotions = {
   calm: '편안함',
   proud: '뿌듯함',
-  hopeful: '기대됨',
   grateful: '고마움',
-  neutral: '덤덤함',
   anxious: '불안',
   hurt: '서운함',
-  lonely: '외로움',
   angry: '화남',
 }
 
@@ -35,7 +32,7 @@ export const copy = {
     nickname: '데모 하늘', petName: '새싹', counselorName: '데모 상담사',
     sampleEmotionTags: {
       low: [emotions.anxious, emotions.hurt],
-      middle: [emotions.neutral],
+      middle: [],
       high: [emotions.calm, emotions.grateful],
     },
     assignedMission: '하루 중 편안했던 순간 떠올려 보기',
@@ -122,6 +119,12 @@ export const copy = {
   },
   disclaimer: '이 앱은 진단·치료 도구가 아니며, 실시간으로 지켜보는 서비스가 아닙니다.',
   reportDraftUnavailable: '이 화면에서는 만들어 둔 리포트를 볼 수 있어요. 새 리포트는 리포트 서버가 연결된 PC의 마음펫에서 만들 수 있어요.',
+  report: {
+    summaryTitle: 'AI 요약',
+    summarySource: 'AI는 마음 체크의 기분, 감정, 한 줄 기록을 요약해요. 미션은 완료 횟수만 집계해요.',
+    summaryUnavailable: '이번 리포트는 AI 요약 없이 통계만 제공해요.',
+    summarySharing: '요약 문장을 숨겨도 내 화면에서는 볼 수 있어요.',
+  },
   checkIn: {
     saved: '기록을 저장했어요',
     responses: ['오늘의 마음을 남겼어요. 잠깐 나를 돌아본 시간이 쌓였네요.', '오늘 느낀 마음을 기록했어요. 어떤 마음이든 남겨도 괜찮아요.', '마음 체크를 마쳤어요. 오늘의 기록을 다음 상담 전에 돌아볼 수 있어요.'],
@@ -155,6 +158,21 @@ export const copy = {
     checkTitle: '지금 마음은 어떤가요?', checkGuide: '오늘 마음 체크가 아직이에요. 잠깐 나를 돌아볼까요?', checkAction: '오늘 마음 체크 시작',
     purpose: '마음을 기록하고, 다음 상담에서 함께 돌아봐요.',
     nextSession: (date: string, days: number) => `다음 상담 ${date} · ${days < 0 ? '상담일 지남' : days === 0 ? '오늘' : `D-${days}`}`,
+  },
+  sessionDate: {
+    title: '다음 상담일',
+    current: (date: string | null) => date ?? '미정',
+    firstGuide: '다음 상담일을 정하고 첫 시즌을 시작해요.',
+    change: '날짜만 변경',
+    changeGuide: '상담일을 바꾸고 현재 시즌의 기록을 이어가요.',
+    save: '날짜 저장',
+    start: '새 시즌 시작',
+    startGuide: '현재 시즌을 마치고 새 시즌의 기록을 시작해요.',
+    cancel: '취소',
+    busy: '저장 중…',
+    saved: '다음 상담일을 변경했어요.',
+    changedSeason: '시즌이 바뀌었거나 변경 권한이 없어요. 새로고침 후 확인해 주세요.',
+    saveFailed: '상담일을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
   },
   breathing: {
     title: '1분 30초, 천천히 호흡하기', guide: '편한 자세로 자연스럽게 숨 쉬어 보세요. 안내가 불편하면 자신의 속도로 해도 괜찮아요.',

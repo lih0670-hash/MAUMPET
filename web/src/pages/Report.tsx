@@ -72,6 +72,7 @@ export default function Report() {
   return (
     <div className="space-y-5">
       <h1 className="text-lg font-bold">상담 전 리포트</h1>
+      <p className="text-sm leading-relaxed text-muted">{copy.report.summarySource}</p>
 
       {!report && (
         <div className="rounded-2xl bg-white p-5 text-sm">
@@ -99,6 +100,7 @@ export default function Report() {
                 {f.label} 숨기기
               </label>
             ))}
+            {report.summary && <p className="mt-1 text-xs text-muted">{copy.report.summarySharing}</p>}
             <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={500}
               placeholder="다음 상담에서 말하고 싶은 것" className="mt-3 w-full rounded-xl border border-line p-3" />
             <p className="mt-2 text-xs text-muted">한 줄 기록 원문은 공유되지 않아요.</p>

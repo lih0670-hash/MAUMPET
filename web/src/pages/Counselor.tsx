@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import ReportView from '../components/ReportView'
 import LogoutButton from '../components/LogoutButton'
+import SessionDateEditor from '../components/SessionDateEditor'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import type { Tables } from '../lib/client'
@@ -122,13 +123,7 @@ export default function Counselor() {
     }
   }
 
-  async function setNextSession(clientId: string, date: string) {
-    const { error } = await supabase.rpc('start_season', { p_client: clientId, p_next_session: date })
-    if (error) return alert(error.message)
-    await load()
-  }
-
-  async function saveSeason(season: Season, mission: string) {
+  async function saveMission(season: Season, mission: string) {
     const { error } = await supabase.from('seasons')
       .update({ assigned_mission: mission || null }).eq('id', season.id)
     if (error) return alert(error.message)
@@ -225,7 +220,8 @@ export default function Counselor() {
             <p className="font-semibold">{client.nickname}</p>
             <span className={`text-xs ${report ? 'text-leaf-dark' : 'text-muted'}`}>{report ? '리포트 공유됨' : '미공유'}</span>
           </div>
-          <SeasonEditor season={season} onNewDate={(d) => setNextSession(client.id, d)} onSave={saveSeason} />
+          <SessionDateEditor key={season?.id ?? client.id} clientId={client.id} season={season} allowNewSeason onSaved={load} />
+          {season && <SeasonMissionEditor key={season.id} season={season} onSave={saveMission} />}
           {report && (
             <button onClick={() => setOpen(open === client.id ? null : client.id)} className="text-sm underline">
               {open === client.id ? '리포트 닫기' : '리포트 보기'}
@@ -239,29 +235,16 @@ export default function Counselor() {
   )
 }
 
-function SeasonEditor({ season, onNewDate, onSave }: {
-  season: Season | null
-  onNewDate: (date: string) => void
+function SeasonMissionEditor({ season, onSave }: {
+  season: Season
   onSave: (s: Season, mission: string) => void
 }) {
-  const [date, setDate] = useState('')
-  const [mission, setMission] = useState(season?.assigned_mission ?? '')
+  const [mission, setMission] = useState(season.assigned_mission ?? '')
 
   return (
-    <div className="space-y-2 text-sm">
-      <p className="text-muted">다음 상담일: {season?.next_session_date ?? '미정'}</p>
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="min-w-0 flex-1 rounded-lg border border-line px-2 py-1" />
-        <button disabled={!date} onClick={() => onNewDate(date)} className="rounded-lg border border-line px-3 disabled:opacity-40">
-          새 시즌 시작
-        </button>
-      </div>
-      {season && (
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <input value={mission} onChange={(e) => setMission(e.target.value)} placeholder="이번 시즌 미션" className="min-w-0 flex-1 rounded-lg border border-line px-2 py-1" />
-          <button onClick={() => onSave(season, mission)} className="rounded-lg bg-leaf px-3 text-white">저장</button>
-        </div>
-      )}
+    <div className="flex flex-col gap-2 text-sm sm:flex-row">
+      <input value={mission} onChange={(e) => setMission(e.target.value)} placeholder="이번 시즌 미션" className="min-w-0 flex-1 rounded-lg border border-line px-2 py-1" />
+      <button onClick={() => onSave(season, mission)} className="rounded-lg bg-leaf px-3 text-white">저장</button>
     </div>
   )
 }

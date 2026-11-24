@@ -3,7 +3,7 @@ import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js'
 import { copy, demoItems, demoMissions } from '../copy'
 import { hasCrisisSignal } from './safety'
 import { BREATHING_SECONDS, missionCompleted } from './mission-period'
-import { todayKST } from './calendar'
+import { daysUntil, todayKST } from './calendar'
 import { normalizeInviteName, normalizeInvitePhone, validInviteIdentity } from './invite-identity'
 import { validPlacement } from './room-placement'
 import { stageFor } from './pet-growth'
@@ -189,7 +189,7 @@ export function createDemoClient(storage: Storage, clock:()=>Date=()=>new Date()
     async rpc(name,args={}){
       try{
         const state=read();let result:unknown=null
-        if(state.role!=='client' && !['start_season','create_invite','delete_unused_invite','delete_issued_invite','hide_pending_invite'].includes(name))throw new Error(copy.demo.unsupported)
+        if(state.role!=='client' && !['start_season','reschedule_season','create_invite','delete_unused_invite','delete_issued_invite','hide_pending_invite'].includes(name))throw new Error(copy.demo.unsupported)
         switch(name){
           case 'set_pet_accessory': {
             const item=demoItems.find(row=>row.id===args.p_item)
@@ -249,10 +249,21 @@ export function createDemoClient(storage: Storage, clock:()=>Date=()=>new Date()
           }
           case 'start_season':{
             const date=String(args.p_next_session)
-            if(args.p_client!==CLIENT || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date<=today() || !Number.isFinite(Date.parse(date)) || shiftDay(date,0)!==date)throw new Error(copy.demo.invalidInput)
+            const days=daysUntil(date,clock())
+            if(args.p_client!==CLIENT || days===null || days<0)throw new Error(copy.demo.invalidInput)
             for(const s of state.seasons)s.status='closed'
             const season:Season={id:id(),client_id:CLIENT,start_date:today(),next_session_date:date,status:'active',assigned_mission:null,counselor_note:null}
             state.seasons.push(season);result=season.id;break
+          }
+          case 'reschedule_season': {
+            const date = String(args.p_next_session)
+            const days = daysUntil(date, clock())
+            if (days === null || days < 0) throw new Error(copy.demo.invalidInput)
+            const season = active(state)
+            if (!state.entry?.signedIn || !season || season.id !== args.p_season) return ok(false)
+            season.next_session_date = date
+            result = true
+            break
           }
           case 'draft_report':{
             const report=buildReport(state,String(args.p_season))

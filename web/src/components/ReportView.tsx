@@ -45,10 +45,12 @@ export default function ReportView({ report, forCounselor = false }: { report: R
         </section>
       )}
 
-      {show('summary') && report.summary && (
+      {show('summary') && (report.summary || !forCounselor) && (
         <section>
-          <p className="mb-1 font-semibold">요약</p>
-          <p className="whitespace-pre-line">{report.summary}</p>
+          <p className="mb-1 font-semibold">{copy.report.summaryTitle}</p>
+          {report.summary
+            ? <p className="whitespace-pre-line">{report.summary}</p>
+            : <p className="text-muted">{copy.report.summaryUnavailable}</p>}
         </section>
       )}
 
