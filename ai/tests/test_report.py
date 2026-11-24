@@ -188,3 +188,12 @@ def test_rebuild_revokes_previous_sharing(monkeypatch):
     assert response.status_code == 200
     assert saved[0]["shared_at"] is None
     assert saved[0]["stats"]["source_stale"] is False
+
+
+@pytest.mark.parametrize("summary,accepted", [("초반 기록만 나열했다.", False), ("2026-11-24의 최근 기록도 정리했다.", True)])
+def test_long_period_summary_must_include_latest_day(monkeypatch, summary, accepted):
+    records = [{"day": f"2026-11-{day}", "mood": 3, "emotion_tags": [], "note": "가상 기록"} for day in range(19, 25)]
+    monkeypatch.setattr(llm, "summarize", lambda *args: {"summary": summary, "themes": []})
+    built = report.build_report(SEASON, records, [], {})
+    assert (built["summary"] is not None) is accepted
+    assert built["stats"]["days_recorded"] == 6
