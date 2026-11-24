@@ -22,7 +22,7 @@ export default function Layout() {
         <Outlet />
       </main>
       <p className="px-5 pb-24 text-center text-[11px] text-muted">{copy.disclaimer}</p>
-      <nav className="fixed inset-x-0 bottom-0 mx-auto z-30 flex max-w-md justify-around md:max-w-2xl md:rounded-t-2xl border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+      <nav className="app-bottom-nav fixed inset-x-0 bottom-0 mx-auto z-30 flex max-w-md justify-around md:max-w-2xl md:rounded-t-2xl border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
         {tabs.map((t) => (
           <NavLink
             key={t.to}
