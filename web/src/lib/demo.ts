@@ -288,6 +288,7 @@ export function createDemoClient(storage: Storage, clock:()=>Date=()=>new Date()
           case 'review_report':{
             const report=state.reports.find(r=>r.id===args.p_report)
             if(!report || String(args.p_note??'').length>500)throw new Error(copy.demo.invalidInput)
+            if (args.p_share && report.stats.source_stale) throw new Error(copy.report.staleShare)
             report.hidden_fields=Array.isArray(args.p_hidden)?args.p_hidden.map(String).filter(k=>['mood','emotions','missions','summary'].includes(k)):[]
             report.client_note=String(args.p_note??'').trim()||null
             report.shared_at=args.p_share?(report.shared_at??clock().toISOString()):null

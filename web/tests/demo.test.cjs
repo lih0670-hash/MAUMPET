@@ -441,6 +441,21 @@ test('new season preserves pet growth and previous records; stats cover new seas
  assert.equal((await c.from('pets').select('*').single()).data.xp,560)
  assert.equal((await read(c,'check_ins')).data.length,18)
 })
+
+test('editing records blocks stale sharing; rebuild preserves choices and requires sharing again', async () => {
+ const {client:c}=fixture();c.reset(true)
+ const season=(await c.from('seasons').select('*').eq('status','active').single()).data
+ const original=(await c.rpc('draft_report',{p_season:season.id})).data
+ await c.rpc('review_report',{p_report:original.id,p_hidden:['summary'],p_note:'검토할 주제',p_share:true})
+ await check(c,4,'수정한 가상 기록')
+ assert.equal((await read(c,'reports')).data[0].stats.source_stale,true)
+ assert.ok((await c.rpc('review_report',{p_report:original.id,p_hidden:['summary'],p_share:true})).error)
+ const rebuilt=(await c.rpc('draft_report',{p_season:season.id})).data
+ assert.equal(rebuilt.shared_at,null)
+ assert.equal(rebuilt.stats.source_stale,false)
+ assert.deepEqual(rebuilt.hidden_fields,['summary'])
+ assert.equal(rebuilt.client_note,'검토할 주제')
+})
 test('changing a consultation date preserves the season, existing records, and shared report', async () => {
   const { client } = fixture()
   client.reset(true)
