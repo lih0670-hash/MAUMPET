@@ -40,7 +40,7 @@ export default function Counselor() {
     const [profiles, seasons, reports] = await Promise.all([
       supabase.from('profiles').select('*').in('id', ids),
       supabase.from('seasons').select('*').in('client_id', ids).eq('status', 'active'),
-      supabase.from('reports').select('*').in('client_id', ids), // RLS: 공유된 것만 온다
+      supabase.rpc('get_counselor_reports'), // DB에서 공유·숨김을 반영한 항목만 반환한다.
     ])
     setRows(
       ((profiles.data as Profile[]) ?? []).map((client) => {

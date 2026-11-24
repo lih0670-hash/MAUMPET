@@ -91,6 +91,7 @@ export interface MissionReflection { note?: string | null; elapsed_seconds?: num
 export interface PurchaseState { balance: number; item_id: string }
 
 export interface ReportStats {
+  source_stale?: boolean
   period: { start: string; end: string | null }
   days_in_season: number | null
   days_recorded: number

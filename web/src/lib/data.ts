@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import { useSession } from './session'
 import type { Pet, Season } from './types'
@@ -9,24 +9,38 @@ export function useClientData() {
   const [pet, setPet] = useState<Pet | null>(null)
   const [season, setSeason] = useState<Season | null>(null)
   const [loading, setLoading] = useState(true)
+  const [loadedUserId, setLoadedUserId] = useState<string | null>(null)
+  const userId = session?.user.id ?? null
+  const currentUser = useRef(userId)
+  const requestNumber = useRef(0)
+  currentUser.current = userId
 
   const reload = useCallback(async () => {
-    if (!session) return
+    const request = ++requestNumber.current
+    if (!session) {
+      setPet(null); setSeason(null); setLoadedUserId(null); setLoading(false)
+      return
+    }
     const uid = session.user.id
     const [p, s] = await Promise.all([
       supabase.from('pets').select('*').eq('client_id', uid).maybeSingle(),
       supabase.from('seasons').select('*').eq('client_id', uid).eq('status', 'active').maybeSingle(),
     ])
+    if (request !== requestNumber.current || currentUser.current !== uid) return
     setPet((p.data as Pet | null) ?? null)
     setSeason((s.data as Season | null) ?? null)
     setLoading(false)
+    setLoadedUserId(uid)
   }, [session])
 
   useEffect(() => {
     void reload()
+    return () => { requestNumber.current += 1 }
   }, [reload])
 
-  return { pet, season, loading, reload, userId: session?.user.id ?? null }
+  const matchesUser = loadedUserId === userId
+  return { pet: matchesUser ? pet : null, season: matchesUser ? season : null,
+    loading: loading || !matchesUser, reload, userId }
 }
 
 export { todayKST } from './calendar'

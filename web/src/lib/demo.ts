@@ -170,7 +170,7 @@ export function createDemoClient(storage: Storage, clock:()=>Date=()=>new Date()
         counselor_hidden_at: invite.counselorHiddenAt ?? null,
       }))
       : []
-    const tables: {[K in keyof Tables]:Tables[K][]}={profiles:[p,...(s.role==='counselor'?[profile('client')]:[])],pets:s.role==='client'?[s.pet]:[],seasons:s.seasons,check_ins:s.role==='client'?s.checks:[],mission_logs:s.role==='client'?s.logs:[],missions:demoMissions,items:demoItems,inventory:s.role==='client'?s.inventory:[],coin_wallets:s.role==='client'?[{client_id:CLIENT,balance:s.coins??0}]:[],reports:s.role==='client'?s.reports:s.reports.filter(r=>r.shared_at),assignments:[{client_id:CLIENT,counselor_id:COUNSELOR}],invites:issuedInvites}
+    const tables: {[K in keyof Tables]:Tables[K][]}={profiles:[p,...(s.role==='counselor'?[profile('client')]:[])],pets:s.role==='client'?[s.pet]:[],seasons:s.seasons,check_ins:s.role==='client'?s.checks:[],mission_logs:s.role==='client'?s.logs:[],missions:demoMissions,items:demoItems,inventory:s.role==='client'?s.inventory:[],coin_wallets:s.role==='client'?[{client_id:CLIENT,balance:s.coins??0}]:[],reports:s.role==='client'?s.reports:[],assignments:[{client_id:CLIENT,counselor_id:COUNSELOR}],invites:issuedInvites}
     if(table==='profiles' && !s.entry?.onboarded)return []
     return tables[table]
   }
@@ -189,8 +189,21 @@ export function createDemoClient(storage: Storage, clock:()=>Date=()=>new Date()
     async rpc(name,args={}){
       try{
         const state=read();let result:unknown=null
-        if(state.role!=='client' && !['start_season','reschedule_season','create_invite','delete_unused_invite','delete_issued_invite','hide_pending_invite'].includes(name))throw new Error(copy.demo.unsupported)
+        if(state.role!=='client' && !['get_counselor_reports','start_season','reschedule_season','create_invite','delete_unused_invite','delete_issued_invite','hide_pending_invite'].includes(name))throw new Error(copy.demo.unsupported)
         switch(name){
+          case 'get_counselor_reports': {
+            if (state.role !== 'counselor' || !state.entry?.signedIn) throw new Error(copy.demo.unsupported)
+            result = state.reports.filter(r => r.shared_at).map(r => {
+              const report = structuredClone(r)
+              report.safety_flag = false
+              if (r.hidden_fields.includes('mood')) report.stats.mood_by_day = []
+              if (r.hidden_fields.includes('emotions')) report.stats.top_emotions = []
+              if (r.hidden_fields.includes('missions')) report.stats.missions = []
+              if (r.hidden_fields.includes('summary')) { report.summary = null; delete report.stats.themes }
+              return report
+            })
+            break
+          }
           case 'set_pet_accessory': {
             const item=demoItems.find(row=>row.id===args.p_item)
             const owned=state.inventory.find(row=>row.item_id===args.p_item)
@@ -267,11 +280,15 @@ export function createDemoClient(storage: Storage, clock:()=>Date=()=>new Date()
           }
           case 'draft_report':{
             const report=buildReport(state,String(args.p_season))
+            const previous = state.reports.find(r => r.season_id === report.season_id)
+            report.stats.source_stale = false
+            if (previous) { report.hidden_fields = previous.hidden_fields; report.client_note = previous.client_note }
             state.reports=[...state.reports.filter(r=>r.season_id!==report.season_id),report];result=report;break
           }
           case 'review_report':{
             const report=state.reports.find(r=>r.id===args.p_report)
             if(!report || String(args.p_note??'').length>500)throw new Error(copy.demo.invalidInput)
+            if (args.p_share && report.stats.source_stale) throw new Error(copy.report.staleShare)
             report.hidden_fields=Array.isArray(args.p_hidden)?args.p_hidden.map(String).filter(k=>['mood','emotions','missions','summary'].includes(k)):[]
             report.client_note=String(args.p_note??'').trim()||null
             report.shared_at=args.p_share?(report.shared_at??clock().toISOString()):null
@@ -309,6 +326,10 @@ export function createDemoClient(storage: Storage, clock:()=>Date=()=>new Date()
             break
           }
           default:throw new Error(copy.demo.unsupported)
+        }
+        if (['submit_check_in','complete_mission','complete_mission_with_note','reschedule_season'].includes(name)) {
+          const season = active(state)
+          for (const report of state.reports.filter(r => r.season_id === season?.id)) report.stats.source_stale = true
         }
         write(state);return ok(result)
       }catch(error){return {data:null,error:failure(error)}}
