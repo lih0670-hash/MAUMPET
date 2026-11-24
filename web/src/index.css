@@ -32,7 +32,9 @@ body {
 }
 
 /* 공개 호스팅 표시가 있을 때 하단 메뉴와 터치 영역이 겹치지 않게 한다. */
-body:has(#nl-badge-frame) .app-bottom-nav { bottom: 3.25rem; }
+@media (max-width: 1023px) {
+  body:has(#nl-badge-frame) .app-bottom-nav { bottom: 3.25rem; }
+}
 
 @keyframes pet-bounce { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-8px) } }
 @keyframes pet-sway { 0%, 100% { transform: rotate(-3deg) } 50% { transform: rotate(3deg) } }
