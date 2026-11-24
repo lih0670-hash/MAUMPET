@@ -124,6 +124,13 @@ export const copy = {
     summarySource: 'AI는 마음 체크의 기분, 감정, 한 줄 기록을 요약해요. 미션은 완료 횟수만 집계해요.',
     summaryUnavailable: '이번 리포트는 AI 요약 없이 통계만 제공해요.',
     summarySharing: '요약 문장을 숨겨도 내 화면에서는 볼 수 있어요.',
+    stale: '기록이나 상담일이 변경됐어요. 최신 내용으로 리포트를 다시 만들어 주세요.',
+    rebuild: '최신 기록으로 다시 만들기',
+    rebuilding: '리포트를 다시 정리하는 중…',
+    rebuildGuide: '다시 만들면 기존 공유가 취소돼요. 새 내용을 확인한 뒤 공유해 주세요.',
+    rebuildingUnavailable: '리포트 서버 연결 후 최신 기록으로 다시 만들 수 있어요.',
+    staleShare: '최신 기록으로 리포트를 다시 만든 뒤 공유해 주세요.',
+    saveBusy: '저장하는 중…',
   },
   checkIn: {
     saved: '기록을 저장했어요',
