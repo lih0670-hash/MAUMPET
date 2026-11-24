@@ -124,6 +124,7 @@ def test_missing_emotion_is_not_encoded_as_absence():
 @pytest.mark.parametrize("summary,expected", [
     (["첫 기록이다.", "두 번째 기록이다.", "마지막 기록이다."], "첫 기록이다. 두 번째 기록이다. 마지막 기록이다."),
     (["한 문장이다."], None), (["첫 문장.", "", "마지막."], None),
+    (["기분 3/5", "선택한 감정: 불안", "일수: 1일"], None),
 ])
 def test_structured_sentence_array(monkeypatch, summary, expected):
     settings = Settings(_env_file=None, llm_provider="openai_compatible", llm_model="Qwen/Qwen3-8B", llm_base_url="http://localhost/v1")

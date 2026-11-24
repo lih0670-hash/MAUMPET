@@ -7,6 +7,7 @@
 
 import json
 import logging
+import re
 from pathlib import Path
 
 import httpx
@@ -57,7 +58,7 @@ def _call_openai(
                 "name": "maumpet_report", "strict": True, "schema": {
                     "type": "object", "additionalProperties": False,
                     "properties": {
-                        "summary": {"type": "array", "items": {"type": "string"}, "minItems": 3, "maxItems": 5},
+                        "summary": {"type": "array", "items": {"type": "string", "pattern": r"^[^.!?\n|]+다\.$"}, "minItems": 3, "maxItems": 5},
                         "themes": {"type": "array", "items": {"type": "string"}, "maxItems": 3},
                     }, "required": ["summary", "themes"],
                 },
@@ -117,7 +118,7 @@ def summarize(period: str, records: str) -> dict | None:
         data = json.loads(raw[start : end + 1])
         summary = data.get("summary")
         if isinstance(summary, list):
-            if not 3 <= len(summary) <= 5 or not all(isinstance(line, str) and line.strip() for line in summary):
+            if not 3 <= len(summary) <= 5 or not all(isinstance(line, str) and re.fullmatch(r"[^.!?\n|]+다\.", line.strip()) for line in summary):
                 return None
             summary = " ".join(line.strip() for line in summary)
         if not isinstance(summary, str) or not summary.strip():
