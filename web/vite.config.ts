@@ -13,6 +13,8 @@ export default defineConfig({
     tailwindcss(),
     ...native ? [] : [VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: false, // AppUpdateNotice owns registration and the reload notice.
+      workbox: { skipWaiting: true, clientsClaim: true },
       includeAssets: ['icon.svg'],
       manifest: {
         name: '마음펫',
