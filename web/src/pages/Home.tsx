@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import PetHabitat from '../components/PetHabitat'
 import ReminderSettings from '../components/ReminderSettings'
 import SessionDateEditor from '../components/SessionDateEditor'
+import SessionDateRequests from '../components/SessionDateRequests'
 import { supabase } from '../lib/supabase'
 import { todayKST, useClientData } from '../lib/data'
 import { daysUntil } from '../lib/calendar'
@@ -86,7 +87,8 @@ export default function Home() {
 
       {userId && (
         <section className="rounded-2xl border border-line bg-white p-4">
-          <SessionDateEditor key={season?.id ?? userId} clientId={userId} season={season} onSaved={reload} />
+          {season ? <SessionDateRequests key={season.id} season={season} onSaved={reload} />
+            : <SessionDateEditor clientId={userId} season={null} onSaved={reload} />}
         </section>
       )}
 

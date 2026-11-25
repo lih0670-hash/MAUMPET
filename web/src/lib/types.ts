@@ -41,6 +41,18 @@ export interface Season {
   counselor_note: string | null
 }
 
+export interface SessionDateRequest {
+  id: string
+  season_id: string
+  client_id: string
+  original_date: string | null
+  requested_date: string
+  status: 'pending' | 'approved' | 'rejected' | 'cancelled' | 'expired'
+  created_at: string
+  reviewed_at: string | null
+  reviewed_by: string | null
+}
+
 export interface Mission {
   id: string
   kind: 'basic' | 'weekly' | 'assigned'

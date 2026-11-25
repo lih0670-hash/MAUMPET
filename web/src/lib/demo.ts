@@ -8,7 +8,7 @@ import { normalizeInviteName, normalizeInvitePhone, validInviteIdentity } from '
 import { validPlacement } from './room-placement'
 import { stageFor } from './pet-growth'
 import type { AppClient, CheckIn, MissionLog, Query, Result, Tables } from './client'
-import type { Pet, PetState, Profile, Report, Role, Season } from './types'
+import type { Pet, PetState, Profile, Report, Role, Season, SessionDateRequest } from './types'
 
 export const DEMO_STORAGE_KEY = 'maumpet.local-demo.v1'
 const CLIENT = 'local-demo-client'
@@ -23,6 +23,7 @@ interface State {
   lastInviteNumber?: number
   coins?: number
   wardrobeVersion?: number
+  sessionDateRequests?: SessionDateRequest[]
 }
 const ok = <T>(data: T): Result<T> => ({data, error: null})
 const failure = (error: unknown) => ({message: error instanceof Error ? error.message : copy.demo.invalidInput})
@@ -170,14 +171,14 @@ export function createDemoClient(storage: Storage, clock:()=>Date=()=>new Date()
         counselor_hidden_at: invite.counselorHiddenAt ?? null,
       }))
       : []
-    const tables: {[K in keyof Tables]:Tables[K][]}={profiles:[p,...(s.role==='counselor'?[profile('client')]:[])],pets:s.role==='client'?[s.pet]:[],seasons:s.seasons,check_ins:s.role==='client'?s.checks:[],mission_logs:s.role==='client'?s.logs:[],missions:demoMissions,items:demoItems,inventory:s.role==='client'?s.inventory:[],coin_wallets:s.role==='client'?[{client_id:CLIENT,balance:s.coins??0}]:[],reports:s.role==='client'?s.reports:[],assignments:[{client_id:CLIENT,counselor_id:COUNSELOR}],invites:issuedInvites}
+    const tables: {[K in keyof Tables]:Tables[K][]}={profiles:[p,...(s.role==='counselor'?[profile('client')]:[])],pets:s.role==='client'?[s.pet]:[],seasons:s.seasons,session_date_requests:s.sessionDateRequests??[],check_ins:s.role==='client'?s.checks:[],mission_logs:s.role==='client'?s.logs:[],missions:demoMissions,items:demoItems,inventory:s.role==='client'?s.inventory:[],coin_wallets:s.role==='client'?[{client_id:CLIENT,balance:s.coins??0}]:[],reports:s.role==='client'?s.reports:[],assignments:[{client_id:CLIENT,counselor_id:COUNSELOR}],invites:issuedInvites}
     if(table==='profiles' && !s.entry?.onboarded)return []
     return tables[table]
   }
   const client: DemoClient = {
     from<K extends keyof Tables>(table:K){return new LocalQuery<Tables[K]>(()=>rows(table),(selected,values)=>{
       const state=read()
-      if(table!=='seasons')throw new Error(copy.demo.unsupported)
+      if(table!=='seasons' || state.role!=='counselor')throw new Error(copy.demo.unsupported)
       const selectedIds=selected.map(row=>(row as unknown as Season).id)
       const fields=values as Partial<Season>
       for(const season of state.seasons.filter(s=>selectedIds.includes(s.id))){
@@ -189,7 +190,7 @@ export function createDemoClient(storage: Storage, clock:()=>Date=()=>new Date()
     async rpc(name,args={}){
       try{
         const state=read();let result:unknown=null
-        if(state.role!=='client' && !['get_counselor_reports','start_season','reschedule_season','create_invite','delete_unused_invite','delete_issued_invite','hide_pending_invite'].includes(name))throw new Error(copy.demo.unsupported)
+        if(state.role!=='client' && !['get_counselor_reports','start_season','reschedule_season','review_session_date_request','create_invite','delete_unused_invite','delete_issued_invite','hide_pending_invite'].includes(name))throw new Error(copy.demo.unsupported)
         switch(name){
           case 'get_counselor_reports': {
             if (state.role !== 'counselor' || !state.entry?.signedIn) throw new Error(copy.demo.unsupported)
@@ -264,18 +265,59 @@ export function createDemoClient(storage: Storage, clock:()=>Date=()=>new Date()
             const date=String(args.p_next_session)
             const days=daysUntil(date,clock())
             if(args.p_client!==CLIENT || days===null || days<0)throw new Error(copy.demo.invalidInput)
+            if(state.role!=='counselor' && state.seasons.length)throw new Error(copy.demo.unsupported)
+            for(const request of state.sessionDateRequests??[])if(request.status==='pending'){request.status='expired';request.reviewed_at=clock().toISOString()}
             for(const s of state.seasons)s.status='closed'
             const season:Season={id:id(),client_id:CLIENT,start_date:today(),next_session_date:date,status:'active',assigned_mission:null,counselor_note:null}
             state.seasons.push(season);result=season.id;break
           }
           case 'reschedule_season': {
+            if (state.role !== 'counselor') throw new Error(copy.demo.unsupported)
             const date = String(args.p_next_session)
             const days = daysUntil(date, clock())
             if (days === null || days < 0) throw new Error(copy.demo.invalidInput)
             const season = active(state)
             if (!state.entry?.signedIn || !season || season.id !== args.p_season) return ok(false)
             season.next_session_date = date
+            for (const request of state.sessionDateRequests ?? []) if (request.season_id === season.id && request.status === 'pending') { request.status = 'expired'; request.reviewed_at = clock().toISOString() }
             result = true
+            break
+          }
+          case 'request_session_date': {
+            const season = active(state), date = String(args.p_next_session), days = daysUntil(date, clock())
+            if (state.role !== 'client' || !state.entry?.signedIn || !season || season.id !== args.p_season) throw new Error(copy.demo.unsupported)
+            if (days === null || days < 0 || date === season.next_session_date) throw new Error(copy.demo.invalidInput)
+            const requests = state.sessionDateRequests ??= []
+            const pending = requests.find(r => r.season_id === season.id && r.status === 'pending')
+            if (pending) {
+              if (pending.requested_date !== date) throw new Error(copy.demo.invalidInput)
+              return ok(pending.id)
+            }
+            const request: SessionDateRequest = { id: id(), season_id: season.id, client_id: CLIENT, original_date: season.next_session_date, requested_date: date, status: 'pending', created_at: clock().toISOString(), reviewed_at: null, reviewed_by: null }
+            requests.unshift(request); result = request.id; break
+          }
+          case 'cancel_session_date_request': {
+            if (state.role !== 'client' || !state.entry?.signedIn) throw new Error(copy.demo.unsupported)
+            const request = state.sessionDateRequests?.find(r => r.id === args.p_request && r.status === 'pending')
+            if (!request) return ok(false)
+            request.status = 'cancelled'; request.reviewed_at = clock().toISOString(); request.reviewed_by = CLIENT
+            result = true; break
+          }
+          case 'review_session_date_request': {
+            if (state.role !== 'counselor' || !state.entry?.signedIn) throw new Error(copy.demo.unsupported)
+            const request = state.sessionDateRequests?.find(r => r.id === args.p_request && r.status === 'pending')
+            if (!request || typeof args.p_approve !== 'boolean') return ok(false)
+            const season = active(state)
+            if (!season || season.id !== request.season_id || season.next_session_date !== request.original_date || (args.p_approve && request.requested_date < today())) {
+              request.status = 'expired'; result = false
+            } else {
+              request.status = args.p_approve ? 'approved' : 'rejected'; result = true
+              if (args.p_approve) {
+                season.next_session_date = request.requested_date
+                for (const report of state.reports.filter(r => r.season_id === season.id)) report.stats.source_stale = true
+              }
+            }
+            request.reviewed_at = clock().toISOString(); request.reviewed_by = COUNSELOR
             break
           }
           case 'draft_report':{

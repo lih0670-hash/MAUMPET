@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import ReportView from '../components/ReportView'
 import LogoutButton from '../components/LogoutButton'
 import SessionDateEditor from '../components/SessionDateEditor'
+import SessionDateRequests from '../components/SessionDateRequests'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import type { Tables } from '../lib/client'
@@ -53,6 +54,10 @@ export default function Counselor() {
 
   useEffect(() => {
     void load()
+    const refresh = () => { if (!document.hidden) void load() }
+    const timer = window.setInterval(refresh, 30000)
+    window.addEventListener('focus', refresh)
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', refresh) }
   }, [load])
 
   useEffect(() => {
@@ -221,6 +226,7 @@ export default function Counselor() {
             <span className={`text-xs ${report ? 'text-leaf-dark' : 'text-muted'}`}>{report ? '리포트 공유됨' : '미공유'}</span>
           </div>
           <SessionDateEditor key={season?.id ?? client.id} clientId={client.id} season={season} allowNewSeason onSaved={load} />
+          {season && <SessionDateRequests key={`requests-${season.id}`} season={season} forCounselor onSaved={load} />}
           {season && <SeasonMissionEditor key={season.id} season={season} onSave={saveMission} />}
           {report && (
             <button onClick={() => setOpen(open === client.id ? null : client.id)} className="text-sm underline">

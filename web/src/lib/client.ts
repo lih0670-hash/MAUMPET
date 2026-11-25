@@ -1,5 +1,5 @@
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js'
-import type { CoinWallet, InventoryItem, Invite, Item, Mission, MissionReflection, Pet, Profile, Report, Season } from './types'
+import type { CoinWallet, InventoryItem, Invite, Item, Mission, MissionReflection, Pet, Profile, Report, Season, SessionDateRequest } from './types'
 
 export interface CheckIn { id: string; client_id: string; season_id: string | null; day: string; mood: number; emotion_tags: string[]; note: string | null }
 export interface MissionLog extends MissionReflection { id: string; client_id: string; season_id: string | null; mission_id: string; day: string }
@@ -7,6 +7,7 @@ export interface Tables {
   profiles: Profile
   pets: Pet
   seasons: Season
+  session_date_requests: SessionDateRequest
   check_ins: CheckIn
   mission_logs: MissionLog
   missions: Mission
