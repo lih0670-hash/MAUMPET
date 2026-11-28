@@ -1,7 +1,7 @@
 # 키·환경변수 (절대 커밋 금지)
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 
 # web
 node_modules/
@@ -29,3 +29,9 @@ supabase/.branches/
 .DS_Store
 .vscode/*
 !.vscode/extensions.json
+
+# 로컬 결과물 및 서명 키
+/output/
+/tmp/
+*.jks
+*.keystore
