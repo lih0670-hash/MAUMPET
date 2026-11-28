@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="maumpetPaper">#fbf8f1</color>
+    <color name="maumpetLeaf">#7aa874</color>
+    <color name="maumpetDark">#4f7d4a</color>
+    <color name="maumpetCream">#fff4db</color>
+    <color name="maumpetInk">#2f3a2e</color>
+    <color name="maumpetBlush">#eeaaa6</color>
+</resources>

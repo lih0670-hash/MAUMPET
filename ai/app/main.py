@@ -8,7 +8,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from . import report, safety
+from . import llm, report, safety
 from . import supabase_client as sb
 from .config import get_settings
 
@@ -31,7 +31,8 @@ def current_user(authorization: str = Header(default="")) -> str:
 def health() -> dict:
     """서버 상태. Render 무료 플랜은 잠들기 때문에 시연 직전에 한 번 호출해 깨운다."""
     settings = get_settings()
-    return {"ok": True, "llm": settings.llm_provider, "model": settings.llm_model}
+    return {"ok": True, "llm": settings.llm_provider, "model": settings.llm_model,
+            "summary_mode": "period_changes" if llm.use_period_summary() else "source_evidence" if llm.use_diary_evidence() else "legacy"}
 
 
 class DraftRequest(BaseModel):
