@@ -5,6 +5,7 @@ import ReportView, { REPORT_FIELDS } from '../components/ReportView'
 import { AI_API_URL, isLocalDemo, supabase } from '../lib/supabase'
 import { useClientData } from '../lib/data'
 import { daysUntil } from '../lib/calendar'
+import { isPresentation } from '../lib/presentation'
 import type { Report as ReportT } from '../lib/types'
 
 // 상담 전 리포트: 만들기(AI 서비스) → 확인·숨기기·메모 → 공유
@@ -102,11 +103,11 @@ export default function Report() {
   return (
     <div className="space-y-5">
       <h1 className="text-lg font-bold">상담 전 리포트</h1>
-      <p className="text-sm leading-relaxed text-muted">{copy.report.summarySource}</p>
+      <p className="text-sm leading-relaxed text-muted">{isPresentation ? copy.presentation.reportGuide : copy.report.summarySource}</p>
 
       {!report && (
         <div className="rounded-2xl bg-white p-5 text-sm">
-          <p>{!draftAvailable ? copy.reportDraftUnavailable : isLocalDemo ? copy.demo.reportGuide : '상담 이틀 전부터 이번 시즌 기록을 정리할 수 있어요.'}</p>
+          <p>{!draftAvailable ? copy.reportDraftUnavailable : isPresentation ? copy.presentation.reportDraftGuide : isLocalDemo ? copy.demo.reportGuide : '상담 이틀 전부터 이번 시즌 기록을 정리할 수 있어요.'}</p>
           {draftAvailable && (
             <button disabled={!canDraft || busy} onClick={draft}
               className="mt-4 w-full rounded-xl bg-leaf py-3 font-semibold text-white disabled:opacity-40">
@@ -123,7 +124,7 @@ export default function Report() {
 
           <section className="space-y-2 rounded-2xl bg-white p-5 text-sm">
             {report.stats.source_stale && <p role="status" className="font-semibold text-leaf-dark">{copy.report.stale}</p>}
-            <p className="text-muted">{copy.report.rebuildGuide}</p>
+            <p className="text-muted">{isPresentation ? copy.presentation.rebuildGuide : copy.report.rebuildGuide}</p>
             {draftAvailable ? <button disabled={busy || saving} onClick={draft}
               className="min-h-11 w-full rounded-xl border border-line px-4 py-3 font-semibold text-leaf-dark disabled:opacity-40">
               {busy ? copy.report.rebuilding : copy.report.rebuild}
@@ -151,8 +152,16 @@ export default function Report() {
             </button>
           ) : (
             <button disabled={busy || saving || report.stats.source_stale} onClick={() => save(true)} className="w-full rounded-xl bg-leaf py-3 font-semibold text-white disabled:opacity-40">
-              {saving ? copy.report.saveBusy : isLocalDemo ? copy.demo.share : '상담사에게 공유하기'}
+              {saving ? copy.report.saveBusy : isPresentation ? copy.presentation.share : isLocalDemo ? copy.demo.share : '상담사에게 공유하기'}
             </button>
+          )}
+
+          {isPresentation && report.shared_at && (
+            <details className="rounded-2xl border border-line bg-white p-5">
+              <summary className="cursor-pointer text-sm font-semibold">{copy.presentation.simulatedShareTitle}</summary>
+              <p className="my-3 text-xs text-muted">{copy.presentation.shareGuide}</p>
+              <ReportView report={report} forCounselor />
+            </details>
           )}
         </>
       )}
