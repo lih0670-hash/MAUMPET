@@ -22,6 +22,7 @@ interface State {
   invites?: { code: string; name: string; phone: string; reserved?: boolean; createdAt?: string; redeemedAt?: string; counselorHiddenAt?: string }[]
   lastInviteNumber?: number
   coins?: number
+  guestCoinsGranted?: boolean
   wardrobeVersion?: number
   sessionDateRequests?: SessionDateRequest[]
 }
@@ -122,16 +123,43 @@ class LocalQuery<T extends object> implements Query<T> {
   single(){return this.maybeSingle()}
   then<TResult1=Result<T[]>,TResult2=never>(onfulfilled?:((value:Result<T[]>)=>TResult1|PromiseLike<TResult1>)|null,onrejected?:((reason:unknown)=>TResult2|PromiseLike<TResult2>)|null):Promise<TResult1|TResult2>{return this.execute().then(onfulfilled,onrejected)}
 }
-export interface DemoClient extends AppClient { reset(sample:boolean):void; switchRole(role:Role):void; currentRole():Role }
-export function createDemoClient(storage: Storage, clock:()=>Date=()=>new Date()): DemoClient {
+export interface DemoClient extends AppClient {
+  reset(sample: boolean): void
+  switchRole(role: Role): void
+  currentRole(): Role
+  practiceCompleted(): boolean
+}
+
+interface DemoOptions {
+  guest?: boolean
+  onPracticeCompleted?: () => void
+}
+
+const practiceCompleted = (state: State) => state.checks.length > 0 && state.logs.length > 0
+const guestStartingCoins = demoItems.reduce((total, item) => total + item.price, 0)
+
+export function createDemoClient(storage: Storage, clock:()=>Date=()=>new Date(), options: DemoOptions = {}): DemoClient {
   const listeners=new Set<(event:AuthChangeEvent,session:Session|null)=>void>()
   const today=()=>todayKST(clock())
+  const signedIn = (state: State) => options.guest || Boolean(state.entry?.signedIn)
+  function grantGuestCoins(state: State) {
+    if (!options.guest || state.guestCoinsGranted) return false
+    state.coins = (state.coins ?? 0) + guestStartingCoins
+    state.guestCoinsGranted = true
+    return true
+  }
+  function initialState(sample: boolean) {
+    const state = seed(sample, today())
+    grantGuestCoins(state)
+    return state
+  }
   function read():State {
     const raw=storage.getItem(DEMO_STORAGE_KEY)
-    if(!raw)return seed(false,today())
+    if(!raw)return initialState(false)
     const parsed: unknown=JSON.parse(raw)
     if(!parsed || typeof parsed!=='object' || !('version' in parsed) || parsed.version!==1 || !('pet' in parsed) || !('seasons' in parsed) || !Array.isArray(parsed.seasons))throw new Error(copy.demo.invalidData)
     const state = parsed as State
+    const coinsGranted = grantGuestCoins(state)
     const nextStage=stageFor(state.pet.xp), stageChanged=state.pet.stage!==nextStage
     state.pet.stage=nextStage
     // 기존 운동화 보유권을 선글라스로 이어받되, 바닥 배치는 해제한다.
@@ -139,17 +167,17 @@ export function createDemoClient(storage: Storage, clock:()=>Date=()=>new Date()
     if(state.wardrobeVersion!==1) {
       for(const row of state.inventory) if(row.item_id!=='sneakers')row.equipped=false
       state.wardrobeVersion=1;write(state)
-    } else if(stageChanged)write(state)
+    } else if(stageChanged || coinsGranted)write(state)
     return state
   }
   function write(state:State){try{storage.setItem(DEMO_STORAGE_KEY,JSON.stringify(state))}catch{throw new Error(copy.demo.storageError)}}
   // 첫 실행 때 고정된 시즌 ID를 저장하여 화면 간 조회가 동일한 상태를 사용한다.
   try {
-    if(!storage.getItem(DEMO_STORAGE_KEY))write(seed(false,today()))
+    if(!storage.getItem(DEMO_STORAGE_KEY))write(initialState(false))
   } catch { /* SessionProvider에서 저장 오류를 표시하고 초기화 버튼을 남긴다. */ }
   function user():User {const p=profile(read().role);return {id:p.id,app_metadata:{},user_metadata:{},aud:'local-demo',created_at:clock().toISOString()}}
   function session():Session{return {access_token:'local-demo-not-a-real-token',refresh_token:'',token_type:'bearer',expires_in:86400,user:user()}}
-  function currentSession(){return read().entry?.signedIn ? session() : null}
+  function currentSession(){return signedIn(read()) ? session() : null}
   function invitations(s: State): NonNullable<State['invites']> {
     return s.invites ?? [{code:'DEMO01',name:copy.demo.inviteName,phone:copy.demo.invitePhone}]
   }
@@ -172,7 +200,7 @@ export function createDemoClient(storage: Storage, clock:()=>Date=()=>new Date()
       }))
       : []
     const tables: {[K in keyof Tables]:Tables[K][]}={profiles:[p,...(s.role==='counselor'?[profile('client')]:[])],pets:s.role==='client'?[s.pet]:[],seasons:s.seasons,session_date_requests:s.sessionDateRequests??[],check_ins:s.role==='client'?s.checks:[],mission_logs:s.role==='client'?s.logs:[],missions:demoMissions,items:demoItems,inventory:s.role==='client'?s.inventory:[],coin_wallets:s.role==='client'?[{client_id:CLIENT,balance:s.coins??0}]:[],reports:s.role==='client'?s.reports:[],assignments:[{client_id:CLIENT,counselor_id:COUNSELOR}],invites:issuedInvites}
-    if(table==='profiles' && !s.entry?.onboarded)return []
+    if(table==='profiles' && !options.guest && !s.entry?.onboarded)return []
     return tables[table]
   }
   const client: DemoClient = {
@@ -190,6 +218,7 @@ export function createDemoClient(storage: Storage, clock:()=>Date=()=>new Date()
     async rpc(name,args={}){
       try{
         const state=read();let result:unknown=null
+        const wasCompleted = options.onPracticeCompleted && practiceCompleted(state)
         if(state.role!=='client' && !['get_counselor_reports','start_season','reschedule_season','review_session_date_request','create_invite','delete_unused_invite','delete_issued_invite','hide_pending_invite'].includes(name))throw new Error(copy.demo.unsupported)
         switch(name){
           case 'get_counselor_reports': {
@@ -285,7 +314,7 @@ export function createDemoClient(storage: Storage, clock:()=>Date=()=>new Date()
           }
           case 'request_session_date': {
             const season = active(state), date = String(args.p_next_session), days = daysUntil(date, clock())
-            if (state.role !== 'client' || !state.entry?.signedIn || !season || season.id !== args.p_season) throw new Error(copy.demo.unsupported)
+            if (state.role !== 'client' || !signedIn(state) || !season || season.id !== args.p_season) throw new Error(copy.demo.unsupported)
             if (days === null || days < 0 || date === season.next_session_date) throw new Error(copy.demo.invalidInput)
             const requests = state.sessionDateRequests ??= []
             const pending = requests.find(r => r.season_id === season.id && r.status === 'pending')
@@ -297,7 +326,7 @@ export function createDemoClient(storage: Storage, clock:()=>Date=()=>new Date()
             requests.unshift(request); result = request.id; break
           }
           case 'cancel_session_date_request': {
-            if (state.role !== 'client' || !state.entry?.signedIn) throw new Error(copy.demo.unsupported)
+            if (state.role !== 'client' || !signedIn(state)) throw new Error(copy.demo.unsupported)
             const request = state.sessionDateRequests?.find(r => r.id === args.p_request && r.status === 'pending')
             if (!request) return ok(false)
             request.status = 'cancelled'; request.reviewed_at = clock().toISOString(); request.reviewed_by = CLIENT
@@ -369,11 +398,14 @@ export function createDemoClient(storage: Storage, clock:()=>Date=()=>new Date()
           }
           default:throw new Error(copy.demo.unsupported)
         }
-        if (['submit_check_in','complete_mission','complete_mission_with_note','reschedule_season'].includes(name)) {
+        const practice = ['submit_check_in', 'complete_mission', 'complete_mission_with_note'].includes(name)
+        if (practice || name === 'reschedule_season') {
           const season = active(state)
           for (const report of state.reports.filter(r => r.season_id === season?.id)) report.stats.source_stale = true
         }
-        write(state);return ok(result)
+        write(state)
+        if (practice && options.onPracticeCompleted && !wasCompleted && practiceCompleted(state)) queueMicrotask(options.onPracticeCompleted)
+        return ok(result)
       }catch(error){return {data:null,error:failure(error)}}
     },
     auth:{
@@ -402,8 +434,9 @@ export function createDemoClient(storage: Storage, clock:()=>Date=()=>new Date()
       async updateUser(){return {error:{message:copy.demo.unsupported}}},
       async resetPasswordForEmail(){return {error:{message:copy.demo.unsupported}}},
     },
-    reset(sample){const s=seed(sample,today());if(sample)s.entry={signedIn:true,onboarded:true,nickname:copy.demo.nickname};write(s);notify()},
+    reset(sample){const s=initialState(sample);if(sample)s.entry={signedIn:true,onboarded:true,nickname:copy.demo.nickname};write(s);notify()},
     switchRole(role){const s=read();s.role=role;write(s);notify()},currentRole(){return read().role},
+    practiceCompleted: () => practiceCompleted(read()),
   }
   return client
 }

@@ -14,7 +14,11 @@ export default defineConfig({
     ...native ? [] : [VitePWA({
       registerType: 'autoUpdate',
       injectRegister: false, // AppUpdateNotice owns registration and the reload notice.
-      workbox: { skipWaiting: true, clientsClaim: true },
+      workbox: {
+        skipWaiting: true,
+        clientsClaim: true,
+        navigateFallbackDenylist: [/^\/demo(?:\/|\?|$)/],
+      },
       includeAssets: ['icon.svg'],
       manifest: {
         name: '마음펫',

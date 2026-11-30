@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import PetHabitat from '../components/PetHabitat'
 import { isLocalDemo, supabase } from '../lib/supabase'
+import { isPresentation } from '../lib/presentation'
 import { useClientData } from '../lib/data'
 import { copy } from '../copy'
 import type { InventoryItem, Item, PurchaseState, RoomPlacement } from '../lib/types'
@@ -130,7 +131,7 @@ export default function Room() {
         </div>
         <span className="shrink-0 rounded-full bg-white px-3 py-1.5 text-xs text-muted">{copy.habitat.placedCount(preview ? 3 : placed.length)}</span>
       </header>
-      {isLocalDemo && <div className="space-y-2">
+      {isLocalDemo && !isPresentation && <div className="space-y-2">
         <button onClick={() => { setPreview(!preview); setDraft(null); setSelected(null) }} className="rounded-xl border border-line bg-white px-4 py-3 text-sm font-semibold text-leaf-dark">{preview ? copy.roomDemo.close : copy.roomDemo.open}</button>
       </div>}
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">

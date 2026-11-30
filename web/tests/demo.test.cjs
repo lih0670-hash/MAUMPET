@@ -16,6 +16,62 @@ const inviteData={invite_code:'DEMO01',invite_name:'체험내담자',invite_phon
 const identityArgs={p_name:'체험내담자',p_phone:'010-0000-0000'}
 const fund=async c=>{for(const id of ['journal','walk','breath','gratitude','praise','reach_out','assigned'])assert.equal((await mission(c,id)).error,null)}
 
+test('QR guests open the existing client screens without signup and count only after a check-in and a mission',async()=>{
+ const {client,storage}=fixture()
+ const completions=[]
+ const guest=createDemoClient(storage,undefined,{guest:true,onPracticeCompleted:()=>completions.push('complete')})
+ assert.equal((await client.auth.getSession()).data.session,null)
+ const session=(await guest.auth.getSession()).data.session
+ assert.equal((await read(guest,'profiles')).data[0].id,session.user.id)
+ assert.equal(guest.practiceCompleted(),false)
+ assert.equal((await mission(guest,'walk')).error,null)
+ assert.deepEqual(completions,[])
+ assert.equal((await check(guest)).error,null)
+ assert.equal(guest.practiceCompleted(),true)
+ assert.deepEqual(completions,['complete'])
+ await mission(guest,'journal')
+ const reloaded=createDemoClient(storage,undefined,{guest:true})
+ assert.equal(reloaded.practiceCompleted(),true)
+ assert.equal((await read(reloaded,'mission_logs')).data.length,2)
+ assert.deepEqual(completions,['complete'])
+})
+
+test('QR guests get enough coins to buy the whole shop once without topping up on reload',async()=>{
+ const {client,storage}=fixture()
+ const balance=async c=>(await read(c,'coin_wallets')).data[0].balance
+ assert.equal(await balance(client),0)
+ const legacy=createDemoClient(fixture().storage)
+ assert.equal((await mission(client,'walk')).error,null)
+ const guest=createDemoClient(storage,undefined,{guest:true})
+ assert.equal(await balance(guest),395)
+ assert.equal((await read(guest,'mission_logs')).data.length,1)
+ assert.equal(await balance(createDemoClient(storage,undefined,{guest:true})),395)
+ const fresh=createDemoClient(fixture().storage,undefined,{guest:true})
+ const items=(await read(fresh,'items')).data
+ assert.equal(await balance(fresh),items.reduce((total,item)=>total+item.price,0))
+ for (const item of items) assert.equal((await fresh.rpc('purchase_item',{p_item:item.id})).error,null)
+ assert.equal(await balance(fresh),0)
+ assert.equal((await read(fresh,'inventory')).data.length,items.length)
+ assert.equal(await balance(legacy),0)
+ assert.equal(await balance(guest),395)
+})
+
+test('QR guests can save and cancel a simulated schedule change without onboarding',async()=>{
+ const {client,storage}=fixture()
+ const clock=()=>new Date('2026-11-07T01:00:00Z')
+ const guest=createDemoClient(storage,clock,{guest:true})
+ const season=(await read(guest,'seasons')).data[0]
+ const change={p_season:season.id,p_next_session:'2026-11-30'}
+ assert.ok((await client.rpc('request_session_date',change)).error)
+ const request=await guest.rpc('request_session_date',change)
+ assert.equal(request.error,null)
+ const reload=createDemoClient(storage,clock,{guest:true})
+ assert.equal((await read(reload,'session_date_requests')).data[0].status,'pending')
+ assert.equal((await reload.rpc('cancel_session_date_request',{p_request:request.data})).data,true)
+ assert.equal((await read(reload,'session_date_requests')).data[0].status,'cancelled')
+ assert.equal((await read(reload,'seasons')).data[0].next_session_date,season.next_session_date)
+})
+
 test('mood timeline includes late records and excludes future unrecorded days without changing gaps',()=>{
  const {moodTimelineRange}=require(process.env.DEMO_TEST_MODULE.replace('demo.js','mood-timeline.js'))
  const stats={period:{start:'2026-11-01',end:'2026-11-13'},mood_by_day:[{day:'2026-11-02',mood:3},{day:'2026-11-18',mood:4}]}

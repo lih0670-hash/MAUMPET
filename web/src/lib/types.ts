@@ -4,6 +4,11 @@
 export type Role = 'client' | 'counselor'
 export type PetStage = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10
 
+export interface DemoCompletion {
+  completion_id: string
+  created_at: string
+}
+
 export interface Invite {
   code: string
   counselor_id: string
