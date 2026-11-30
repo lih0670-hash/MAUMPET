@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import Layout from './components/Layout'
 import { SessionProvider, useSession } from './lib/session'
 import { isLocalDemo, supabaseConfigured } from './lib/supabase'
+import { isPresentation, presentationPath } from './lib/presentation'
 import CheckIn from './pages/CheckIn'
 import Counselor from './pages/Counselor'
 import Home from './pages/Home'
@@ -53,9 +54,9 @@ export default function App() {
   return (
     <>
     <SessionProvider>
-      <BrowserRouter>
-        <NotificationRoute />
-        <DemoBar />
+      <BrowserRouter basename={isPresentation ? presentationPath : '/'}>
+        {!isPresentation && <NotificationRoute />}
+        {!isPresentation && <DemoBar />}
         <Routed />
       </BrowserRouter>
     </SessionProvider>
