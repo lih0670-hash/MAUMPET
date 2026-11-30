@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { copy } from '../copy'
 import { daysUntil, todayKST } from '../lib/calendar'
 import { supabase } from '../lib/supabase'
+import { isPresentation } from '../lib/presentation'
 import type { Season, SessionDateRequest } from '../lib/types'
 
 interface Props {
@@ -12,6 +13,7 @@ interface Props {
 
 export default function SessionDateRequests({ season, forCounselor = false, onSaved }: Props) {
   const text = copy.sessionDateRequest
+  const requestSent = isPresentation ? copy.presentation.dateSaved : text.sent
   const [requests, setRequests] = useState<SessionDateRequest[]>([])
   const [loaded, setLoaded] = useState(false)
   const [loadFailed, setLoadFailed] = useState(false)
@@ -70,7 +72,7 @@ export default function SessionDateRequests({ season, forCounselor = false, onSa
       await load()
       await onSaved()
       if (success) { setEditing(false); setDate('') }
-      setNotice({ text: !success ? text.unavailable : action === 'request' ? text.sent : action === 'cancel' ? text.cancelled : text.reviewed, error: !success })
+      setNotice({ text: !success ? text.unavailable : action === 'request' ? requestSent : action === 'cancel' ? text.cancelled : text.reviewed, error: !success })
     } catch { setNotice({ text: text.failed, error: true }) }
     finally { setBusy(false) }
   }
@@ -79,7 +81,7 @@ export default function SessionDateRequests({ season, forCounselor = false, onSa
     {!forCounselor && <>
       <h2 className="font-semibold">{copy.sessionDate.title}</h2>
       <p>{text.confirmed(season.next_session_date)}</p>
-      <p className="text-muted">{text.guide}</p>
+      <p className="text-muted">{isPresentation ? copy.presentation.sessionDateGuide : text.guide}</p>
     </>}
     {loadFailed && <p role="alert" className="text-warn">{text.loadFailed}</p>}
     {pending && <div className="space-y-2 rounded-xl bg-leaf/10 p-3">
