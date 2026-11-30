@@ -1,2 +1,0 @@
-[context.deploy-preview.environment]
-  VITE_AI_API_URL = "https://electric-these-phrase-ground.trycloudflare.com"
