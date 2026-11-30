@@ -5,7 +5,7 @@ import { createClient } from '@supabase/supabase-js'
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const anonKey = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY) as string | undefined
 
-export const isLocalDemo = import.meta.env.MODE === 'demo'
+export const isLocalDemo: boolean = false
 export const demoClient = isLocalDemo ? createDemoClient(window.localStorage) : null
 export const supabaseConfigured = isLocalDemo || Boolean(url && anonKey)
 
